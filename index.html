@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Game Hub</title>
+<style>
+html, body { height:100%; margin:0; font-family: Arial, sans-serif; background: linear-gradient(180deg,#0f1c3a 0%,#0b1535 45%,#050b1f 100%); color:#e6ecff;}
+body { display:flex; flex-direction:column; align-items:center; text-align:center; padding-top:20px; }
+h1 { color:#9fb7ff; text-shadow:0 0 10px rgba(120,150,255,0.4);}
+button { margin:5px; padding:8px 16px; font-size:16px; border-radius:8px; border:none; cursor:pointer; background:linear-gradient(325deg,#1a2e6d,#13235a); color:#e6ecff; box-shadow:0 0 12px rgba(90,120,255,0.4); transition:0.1s;}
+button:hover { transform:scale(1.05); box-shadow:0 0 18px rgba(120,150,255,0.6); }
+.game { display:none; margin-top:20px; }
+.board { display:grid; gap:8px; margin-top:10px; }
+.cell { display:flex; justify-content:center; align-items:center; cursor:pointer; user-select:none; transition:0.1s; border-radius:12px; box-shadow: inset 0 0 10px rgba(120,150,255,0.15),0 0 12px rgba(60,90,200,0.25);}
+.cell:hover { transform:scale(1.05); box-shadow: inset 0 0 12px rgba(120,150,255,0.25),0 0 18px rgba(90,120,255,0.4);}
+.chess-board { grid-template-columns: repeat(8,80px); grid-template-rows: repeat(8,80px);}
+.chess-cell.light { background: linear-gradient(145deg,#1c2a55,#142043);}
+.chess-cell.dark { background: linear-gradient(145deg,#0d1b3f,#0a1433);}
+.chess-cell.highlight { box-shadow:0 0 15px 4px rgba(90,200,255,0.6) inset; font-size:36px;}
+.ttt-board { grid-template-columns: repeat(3,100px);}
+.ttt-cell { width:100px; height:100px; background: linear-gradient(145deg,#0d1b3f,#0a1433); font-size:42px;}
+.c4-board { grid-template-columns: repeat(7,80px);}
+.c4-cell { width:80px; height:80px; background: linear-gradient(145deg,#0d1b3f,#0a1433); border-radius:50%; font-size:36px;}
+.bottom-buttons { position: fixed; bottom: 20px; width:100%; text-align:center;}
+.bottom-buttons div { margin-bottom:8px; font-size:18px; font-weight:bold;}
+</style>
+</head>
+<body>
+
+<h1>Game Hub</h1>
+
+<!-- Top buttons -->
+<div>
+<button onclick="showGame('chess')">Chess</button>
+<button onclick="showGame('ttt')">Tic Tac Toe</button>
+<button onclick="showGame('c4')">Connect 4</button>
+</div>
+
+<!-- Chess -->
+<div class="game" id="chess-game">
+<h2>Chess</h2>
+<div class="mode-select">
+<label for="chess-mode">Game Mode</label>
+<select id="chess-mode" onchange="resetChess()">
+<option value="pvp">2 Player</option>
+<option value="cpu">Player vs CPU</option>
+</select>
+</div>
+<div class="board chess-board" id="chess-board"></div>
+<button onclick="resetChess()">Reset Chess</button>
+</div>
+
+<!-- Tic Tac Toe -->
+<div class="game" id="ttt-game">
+<h2>Tic Tac Toe</h2>
+<div class="mode-select">
+<label for="ttt-mode">Game Mode</label>
+<select id="ttt-mode" onchange="resetTTT()">
+<option value="cpu">Player vs CPU</option>
+<option value="pvp">2 Player</option>
+</select>
+</div>
+<div class="board ttt-board" id="ttt-board"></div>
+<button onclick="resetTTT()">Reset Tic Tac Toe</button>
+</div>
+
+<!-- Connect 4 -->
+<div class="game" id="c4-game">
+<h2>Connect 4</h2>
+<div class="mode-select">
+<label for="c4-mode">Game Mode</label>
+<select id="c4-mode" onchange="resetC4()">
+<option value="pvp">2 Player</option>
+<option value="cpu">Player vs CPU</option>
+</select>
+</div>
+<div class="board c4-board" id="c4-board"></div>
+<button onclick="resetC4()">Reset Connect 4</button>
+</div>
+
+<!-- Bottom buttons -->
+<div class="bottom-buttons">
+<div>Check These Out</div>
+<button onclick="window.open('https://bonkleagues.io/bonk-io.html','_blank')">Bonk</button>
+<button onclick="window.open('https://youtube.com','_blank')">Youtube</button>
+</div>
+
+<script>
+// ---------- Show/Hide Games ----------
+function showGame(game){
+document.getElementById('chess-game').style.display='none';
+document.getElementById('ttt-game').style.display='none';
+document.getElementById('c4-game').style.display='none';
+document.getElementById(game+'-game').style.display='block';
+}
+showGame('chess'); // default
+
+// -------- Chess Game --------
+const chessBoardEl = document.getElementById('chess-board');
+const chessMode = document.getElementById('chess-mode');
+let chessBoard=[], selectedChess=null, chessPlayer='white';
+const chessSetup=[['♜','♞','♝','♛','♚','♝','♞','♜'],['♟','♟','♟','♟','♟','♟','♟','♟'],['','','','','','','',''],['','','','','','','',''],['','','','','','','',''],['','','','','','','',''],['♙','♙','♙','♙','♙','♙','♙','♙'],['♖','♘','♗','♕','♔','♗','♘','♖']];
+function createChess(){
+chessBoardEl.innerHTML=''; selectedChess=null; chessPlayer='white'; chessBoard=JSON.parse(JSON.stringify(chessSetup));
+for(let r=0;r<8;r++){for(let c=0;c<8;c++){
+const cell=document.createElement('div'); cell.className='cell chess-cell '+((r+c)%2===0?'light':'dark');
+cell.dataset.row=r; cell.dataset.col=c; cell.textContent=chessBoard[r][c]; chessBoardEl.appendChild(cell);
+cell.addEventListener('click',handleChessClick);
+}}
+}
+function resetChess(){ createChess(); }
+createChess();
+function isWhite(p){ return ['♙','♖','♘','♗','♕','♔'].includes(p); }
+function isBlack(p){ return ['♟','♜','♞','♝','♛','♚'].includes(p); }
+function getValidMoves(row,col){ const piece=chessBoard[row][col]; const moves=[]; if(!piece) return moves; const color=isWhite(piece)?'white':'black'; const enemy=color==='white'?isBlack:isWhite; // pawn only simplified
+if(piece==='♙'||piece==='♟'){ const dir=color==='white'?-1:1; if(!chessBoard[row+dir]?.[col]) moves.push([row+dir,col]); if(col>0 && enemy(chessBoard[row+dir]?.[col])) moves.push([row+dir,col-1]); if(col<7 && enemy(chessBoard[row+dir]?.[col])) moves.push([row+dir,col+1]); }
+return moves;
+}
+function highlightMoves(moves){ document.querySelectorAll('.chess-cell').forEach(c=>c.classList.remove('highlight')); moves.forEach(([r,c])=>chessBoardEl.children[r*8+c].classList.add('highlight')); }
+function handleChessClick(e){ const row=parseInt(e.currentTarget.dataset.row); const col=parseInt(e.currentTarget.dataset.col); const piece=chessBoard[row][col]; if(selectedChess){ const moves=getValidMoves(selectedChess.row,selectedChess.col); if(moves.some(([r,c])=>r===row&&c===col)){ chessBoard[row][col]=chessBoard[selectedChess.row][selectedChess.col]; chessBoard[selectedChess.row][selectedChess.col]=''; selectedChess=null; renderChess(); chessPlayer=chessPlayer==='white'?'black':'white'; if(chessMode.value==='cpu' && chessPlayer==='black') setTimeout(chessCPUMove,300); } else { selectedChess=null; highlightMoves([]); } } else if(piece && ((chessPlayer==='white' && isWhite(piece))||(chessPlayer==='black' && isBlack(piece)))) { selectedChess={row,col}; highlightMoves(getValidMoves(row,col)); } }
+function renderChess(){ for(let r=0;r<8;r++) for(let c=0;c<8;c++){ chessBoardEl.children[r*8+c].textContent=chessBoard[r][c]; }}
+function chessCPUMove(){ const allMoves=[]; for(let r=0;r<8;r++) for(let c=0;c<8;c++) if(isBlack(chessBoard[r][c])){ const moves=getValidMoves(r,c); moves.forEach(([mr,mc])=>allMoves.push({from:[r,c],to:[mr,mc]})); } if(allMoves.length===0) return; const choice=allMoves[Math.floor(Math.random()*allMoves.length)]; chessBoard[choice.to[0]][choice.to[1]]=chessBoard[choice.from[0]][choice.from[1]]; chessBoard[choice.from[0]][choice.from[1]]=''; renderChess(); chessPlayer='white'; }
+
+// -------- Tic Tac Toe --------
+const tttBoardEl=document.getElementById('ttt-board'); const tttMode=document.getElementById('ttt-mode'); let tttPlayer='X';
+function createTTT(){ tttBoardEl.innerHTML=''; for(let i=0;i<9;i++){ const cell=document.createElement('div'); cell.className='cell ttt-cell'; cell.dataset.index=i; cell.addEventListener('click',tttClick); tttBoardEl.appendChild(cell); }}
+function resetTTT(){ tttPlayer='X'; createTTT(); } createTTT();
+function tttClick(){ if(this.textContent) return; this.textContent=tttPlayer; if(checkTTTWin()){ alert(tttPlayer+' wins!'); resetTTT(); return; } if(Array.from(tttBoardEl.children).every(c=>c.textContent)){ alert("Draw!"); resetTTT(); return;} tttPlayer=tttPlayer==='X'?'O':'X'; if(tttMode.value==='cpu' && tttPlayer==='O'){ setTimeout(tttCPU,300); } }
+function tttCPU(){ const empty=Array.from(tttBoardEl.children).filter(c=>!c.textContent); if(empty.length===0) return; const choice=empty[Math.floor(Math.random()*empty.length)]; choice.textContent='O'; if(checkTTTWin()){ alert('CPU wins!'); resetTTT(); return; } tttPlayer='X'; }
+function checkTTTWin(){ const wins=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]]; return wins.some(combo=>combo.every(i=>tttBoardEl.children[i].textContent===tttPlayer)); }
+
+// -------- Connect 4 --------
+const c4BoardEl=document.getElementById('c4-board'); const c4Mode=document.getElementById('c4-mode'); const ROWS=6,COLS=7; let c4Board=[],c4Player='🔴';
+function createC4(){ c4BoardEl.innerHTML=''; c4Board=Array.from({length:ROWS},()=>Array(COLS).fill('')); for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){ const cell=document.createElement('div'); cell.className='cell c4-cell'; cell.dataset.row=r; cell.dataset.col=c; cell.addEventListener('click',c4Click); c4BoardEl.appendChild(cell); } }
+function resetC4(){ c4Player='🔴'; createC4(); } createC4();
+function c4Click(e){ const col=parseInt(e.currentTarget.dataset.col); for(let r=ROWS-1;r>=0;r--){ if(!c4Board[r][col]){ c4Board[r][col]=c4Player; renderC4(); if(checkC4Win(r,col)){ setTimeout(()=>alert(c4Player+' wins!'),10); return;} if(c4Board.flat().every(c=>c)){ setTimeout(()=>alert("Draw!"),10); return;} c4Player=c4Player==='🔴'?'🟡':'🔴'; if(c4Mode.value==='cpu' && c4Player==='🟡'){ setTimeout(c4CPU,300);} return; }}}
+function renderC4(){ for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){ c4BoardEl.children[r*COLS+c].textContent=c4Board[r][c]; }}
+function checkC4Win(row,col){ const dirs=[[[0,1],[0,-1]],[[1,0],[-1,0]],[[1,1],[-1,-1]],[[1,-1],[-1,1]]]; for(const dir of dirs){ let count=1; for(const [dr,dc] of dir){ let r=row+dr,c=col+dc; while(r>=0 && r<ROWS && c>=0 && c<COLS && c4Board[r][c]===c4Player){ count++; r+=dr;c+=dc; }} if(count>=4) return true; } return false; }
+function c4CPU(){ const avail=[]; for(let c=0;c<COLS;c++){ if(c4Board[0][c]==='') avail.push(c);} const col=avail[Math.floor(Math.random()*avail.length)]; for(let r=ROWS-1;r>=0;r--){ if(!c4Board[r][col]){ c4Board[r][col]=c4Player; renderC4(); if(checkC4Win(r,col)){ setTimeout(()=>alert('CPU wins!'),10); return;} c4Player='🔴'; return;}}}
+</script>
+
+</body>
+</html>
